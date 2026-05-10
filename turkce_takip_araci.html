@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Türkçe Ders Takip Aracı</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#faf7f2;--surface:#ffffff;--surface2:#f5f0e8;
+    --border:#e8e0d0;--accent:#c8502a;--accent2:#2a6b5e;
+    --accent3:#e8a020;--text:#1a1510;--text2:#5a5040;--text3:#9a8e80;
+    --shadow:0 2px 12px rgba(0,0,0,.08);--shadow-lg:0 8px 32px rgba(0,0,0,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  .app-header{background:var(--text);color:#fff;padding:20px 32px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:100}
+  .app-header h1{font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:600;letter-spacing:.02em}
+  .app-header .sub{font-size:.78rem;color:#aaa;font-weight:300;margin-top:2px}
+  .header-icon{width:40px;height:40px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0}
+  .tabs{display:flex;background:var(--surface);border-bottom:2px solid var(--border);padding:0 32px}
+  .tab-btn{padding:14px 24px;border:none;background:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:.9rem;font-weight:500;color:var(--text3);border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .2s}
+  .tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+  .main{max-width:1100px;margin:0 auto;padding:32px 24px}
+  .tab-panel{display:none}.tab-panel.active{display:block}
+  .section-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:20px;box-shadow:var(--shadow)}
+  .section-title{font-family:'Playfair Display',serif;font-size:1.05rem;font-weight:600;color:var(--text);margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+  .section-title .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0}
+  .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
+  .form-group{display:flex;flex-direction:column;gap:6px}
+  .form-group label{font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text3)}
+  .form-group select,.form-group input,.form-group textarea{font-family:'DM Sans',sans-serif;font-size:.92rem;padding:10px 14px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);transition:border-color .2s;outline:none}
+  .form-group select:focus,.form-group input:focus,.form-group textarea:focus{border-color:var(--accent)}
+  .form-group textarea{resize:vertical;min-height:80px}
+
+  /* ── İKİLİ TARİH SEÇİMİ ── */
+  .date-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .date-label{font-size:.75rem;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+
+  /* ── HAFTA SEÇİCİ ── */
+  .hafta-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:7px;max-height:200px;overflow-y:auto;padding:4px}
+  .hafta-chip{padding:8px 4px;border:1.5px solid var(--border);border-radius:8px;text-align:center;cursor:pointer;font-size:.81rem;font-weight:500;color:var(--text2);background:var(--bg);transition:all .15s;user-select:none}
+  .hafta-chip:hover{border-color:var(--accent2);background:#fff}
+  .hafta-chip.selected{background:var(--accent2);color:#fff;border-color:var(--accent2);font-weight:700}
+
+  /* ── KONU GRİD ── */
+  .konu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;max-height:260px;overflow-y:auto;padding:4px}
+  .konu-chip{padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;cursor:pointer;font-size:.85rem;color:var(--text2);background:var(--bg);transition:all .15s;user-select:none;display:flex;align-items:center;gap:6px}
+  .konu-chip:hover{border-color:var(--accent);background:#fff}
+  .konu-chip.selected{border-color:var(--accent2);background:#e8f4f1;color:var(--accent2);font-weight:600}
+  .konu-chip .ck{font-size:.75rem;opacity:0;flex-shrink:0}
+  .konu-chip.selected .ck{opacity:1}
+
+  /* ── KAZANIM ── */
+  .kazanim-filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .filter-btn{padding:4px 12px;border-radius:16px;font-size:.78rem;font-weight:600;border:1.5px solid var(--border);background:var(--surface);cursor:pointer;transition:all .15s;color:var(--text2)}
+  .filter-btn.active{background:var(--text);color:#fff;border-color:var(--text)}
+  .filter-btn.D.active{background:#e05a28;border-color:#e05a28;color:#fff}
+  .filter-btn.SE.active{background:#2a6b5e;border-color:#2a6b5e;color:#fff}
+  .filter-btn.SU.active{background:#6b5ea8;border-color:#6b5ea8;color:#fff}
+  .filter-btn.O.active{background:#2864a8;border-color:#2864a8;color:#fff}
+  .filter-btn.Y.active{background:#c8802a;border-color:#c8802a;color:#fff}
+  .kazanim-pool{display:flex;flex-wrap:wrap;gap:6px;max-height:260px;overflow-y:auto;padding:8px;border:1.5px solid var(--border);border-radius:10px;background:var(--bg);min-height:60px}
+  .kazanim-chip{padding:5px 12px;border-radius:20px;font-size:.8rem;border:1.5px solid var(--border);background:var(--surface);cursor:pointer;transition:all .15s;color:var(--text2);line-height:1.4}
+  .kazanim-chip:hover{border-color:var(--accent2)}
+  .kazanim-chip.selected{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+  .kazanim-chip.D{border-left:3px solid #e05a28}.kazanim-chip.SE{border-left:3px solid #2a6b5e}
+  .kazanim-chip.SU{border-left:3px solid #6b5ea8}.kazanim-chip.O{border-left:3px solid #2864a8}
+  .kazanim-chip.Y{border-left:3px solid #c8802a}
+
+  /* ── BUTTONS ── */
+  .ai-btn{padding:10px 20px;background:linear-gradient(135deg,#c8502a,#e87030);color:#fff;border:none;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;transition:all .2s;box-shadow:0 4px 12px rgba(200,80,42,.3)}
+  .ai-btn:hover{transform:translateY(-1px)}.ai-btn:disabled{opacity:.6;cursor:not-allowed;transform:none}
+  .btn-primary{padding:12px 28px;background:var(--accent2);color:#fff;border:none;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:.92rem;font-weight:600;cursor:pointer;transition:all .2s;box-shadow:0 4px 12px rgba(42,107,94,.3)}
+  .btn-primary:hover{background:#1e5548}
+  .btn-secondary{padding:10px 20px;background:var(--surface);color:var(--text2);border:1.5px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:.88rem;font-weight:500;cursor:pointer;transition:all .2s}
+  .btn-secondary:hover{border-color:var(--text2)}
+  .btn-word{padding:10px 22px;background:#1a5295;color:#fff;border:none;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:.9rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:all .2s}
+  .btn-word:hover{background:#124070}.btn-word:disabled{opacity:.5;cursor:not-allowed}
+  .btn-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+
+  /* ── LOADING ── */
+  .loading{display:inline-flex;align-items:center;gap:8px;font-size:.85rem;color:var(--accent);font-style:italic}
+  .spinner{width:16px;height:16px;border:2px solid rgba(200,80,42,.2);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ── ÖNİZLEME ── */
+  .preview-area{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:var(--shadow-lg)}
+  .cizelge{padding:32px;background:#fff;font-family:'DM Sans',sans-serif;max-width:700px;margin:0 auto}
+  .cizelge-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;padding-bottom:16px;border-bottom:3px solid var(--accent)}
+  .cizelge-logo{font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;color:var(--accent);line-height:1.3}
+  .cizelge-meta{text-align:right;font-size:.82rem;color:var(--text3);line-height:1.8}
+  .cizelge-meta strong{color:var(--text)}
+  .cizelge-section{margin-bottom:20px}
+  .cizelge-section-title{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+  .cizelge-section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+  .konu-tags{display:flex;flex-wrap:wrap;gap:6px}
+  .konu-tag{padding:4px 10px;background:var(--surface2);border-radius:6px;font-size:.82rem;color:var(--text2);border-left:3px solid var(--accent)}
+  .kazanim-list{display:flex;flex-direction:column;gap:4px}
+  .kazanim-entry{display:flex;gap:8px;align-items:flex-start;font-size:.84rem;line-height:1.5;padding:4px 8px;border-radius:6px;background:#fafafa}
+  .kazanim-code{font-weight:700;font-size:.75rem;color:#fff;background:var(--accent2);padding:2px 6px;border-radius:4px;white-space:nowrap;flex-shrink:0;margin-top:1px}
+  .kazanim-code.D{background:#e05a28}.kazanim-code.SE{background:#2a6b5e}.kazanim-code.SU{background:#6b5ea8}.kazanim-code.O{background:#2864a8}.kazanim-code.Y{background:#c8802a}
+  .aktivite-box{background:#fffbf0;border:1.5px solid var(--accent3);border-radius:10px;padding:14px 16px;font-size:.86rem;line-height:1.7;color:var(--text)}
+  .aktivite-box strong{color:var(--accent3);font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:6px}
+  .cizelge-footer{margin-top:24px;padding-top:12px;border-top:1px solid var(--border);font-size:.75rem;color:var(--text3);text-align:center}
+  .preview-controls{padding:16px 24px;background:var(--surface2);border-top:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+
+  /* ── AYLIK ── */
+  .monthly-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+  .week-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;box-shadow:var(--shadow);position:relative}
+  .week-card .wlabel{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:8px}
+  .week-card .del-btn{position:absolute;top:10px;right:10px;background:none;border:none;cursor:pointer;color:var(--text3);font-size:1rem;padding:2px 6px;border-radius:4px;transition:all .15s}
+  .week-card .del-btn:hover{background:#fee;color:#c00}
+  .empty-state{text-align:center;padding:60px 20px;color:var(--text3)}
+  .empty-state .icon{font-size:3rem;margin-bottom:12px}
+  .seviye-badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:12px;font-size:.72rem;font-weight:700;letter-spacing:.04em}
+  .seviye-badge.bas{background:#fff0dd;color:#7a4a00}
+  .seviye-badge.ileri{background:#f0e8ff;color:#4a0080}
+  .seviye-badge.A1{background:#dff0ea;color:#1a6b4e}
+  .seviye-badge.A2{background:#dde8ff;color:#1a3a8a}
+  .seviye-badge.B1{background:#fff0f0;color:#8a1a1a}
+  .seviye-badge.B2a,.seviye-badge.B2b{background:#fdf0e0;color:#8a4a00}
+  .seviye-badge.C1{background:#e8e8e8;color:#333}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:.78rem}
+  .legend-item{display:flex;align-items:center;gap:5px}
+  .legend-dot{width:10px;height:10px;border-radius:2px}
+  ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+  @media(max-width:600px){.tabs{padding:0 16px;overflow-x:auto}.main{padding:16px}.form-grid{grid-template-columns:1fr}.date-pair{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="header-icon">📋</div>
+  <div>
+    <h1>Türkçe Ders Takip Aracı</h1>
+    <div class="sub">TYDOÖP Entegreli Haftalık &amp; Aylık Çizelge Üreteci</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('haftalik',this)">📄 Haftalık Çizelge</button>
+  <button class="tab-btn" onclick="switchTab('aylik',this)">📊 Aylık Özet</button>
+</div>
+
+<div class="main">
+
+  <!-- ══ HAFTALIK TAB ══ -->
+  <div id="tab-haftalik" class="tab-panel active">
+
+    <!-- Öğrenci Bilgileri -->
+    <div class="section-card">
+      <div class="section-title"><span class="dot"></span>Öğrenci &amp; Ders Bilgileri</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Öğrenci Adı</label><input type="text" id="ogrenci-adi" placeholder="Ad Soyad"></div>
+        <div class="form-group"><label>Yaş</label>
+          <select id="yas"><option value="">Seçin</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option></select>
+        </div>
+        <div class="form-group"><label>Seviye</label>
+          <select id="seviye" onchange="onSeviyeChange()">
+            <option value="">Seçin</option>
+            <option value="bas">6 Yaş Başlangıç</option>
+            <option value="ileri">6 Yaş İleri</option>
+            <option value="A1">A1</option>
+            <option value="A2">A2</option>
+            <option value="B1">B1</option>
+            <option value="B2a">B2 (7–10 Yaş)</option>
+            <option value="B2b">B2 (11–14 Yaş)</option>
+            <option value="C1">C1</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Ders Süresi</label>
+          <select id="ders-suresi"><option value="20 dk">20 dakika</option><option value="40 dk">40 dakika</option></select>
+        </div>
+      </div>
+    </div>
+
+    <!-- İKİLİ TARİH -->
+    <div class="section-card">
+      <div class="section-title"><span class="dot"></span>Ders Tarihleri</div>
+      <div class="date-pair">
+        <div>
+          <div class="date-label">1. Ders Günü</div>
+          <input type="date" id="tarih1" style="width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:.92rem;outline:none;transition:border-color .2s" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
+        </div>
+        <div>
+          <div class="date-label">2. Ders Günü <span style="font-weight:400;text-transform:none;color:var(--text3)">(isteğe bağlı)</span></div>
+          <input type="date" id="tarih2" style="width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:.92rem;outline:none;transition:border-color .2s" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
+        </div>
+      </div>
+    </div>
+
+    <!-- HAFTA SEÇİMİ -->
+    <div class="section-card">
+      <div class="section-title"><span class="dot"></span>Hafta(lar) — birden fazla seçebilirsiniz</div>
+      <div class="hafta-grid" id="hafta-grid"></div>
+      <div style="margin-top:10px;font-size:.8rem;color:var(--text3)">Seçili: <span id="hafta-secili-text" style="color:var(--accent2);font-weight:600">—</span></div>
+    </div>
+
+    <!-- KONULAR -->
+    <div class="section-card">
+      <div class="section-title"><span class="dot"></span>İşlenen Konular</div>
+      <div class="konu-grid" id="konu-grid">
+        <div style="color:var(--text3);font-size:.85rem;padding:12px;grid-column:1/-1">← Önce seviye seçin</div>
+      </div>
+    </div>
+
+    <!-- KAZANIMLAR -->
+    <div class="section-card">
+      <div class="section-title"><span class="dot"></span>TYDOÖP Kazanımları</div>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+        <button class="ai-btn" id="ai-btn" onclick="aiKazanimOner()">✨ Yapay Zeka ile Otomatik Öner</button>
+        <span id="ai-status"></span>
+      </div>
+      <div class="legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#e05a28"></span>D: Dinleme</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#2a6b5e"></span>SE: Sözlü Etkileşim</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#6b5ea8"></span>SÜ: Sözlü Üretim</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#2864a8"></span>O: Okuma</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#c8802a"></span>Y: Yazma</span>
+      </div>
+      <div class="kazanim-filter">
+        <button class="filter-btn active" onclick="filterKazanim('ALL',this)">Tümü</button>
+        <button class="filter-btn D" onclick="filterKazanim('D',this)">Dinleme</button>
+        <button class="filter-btn SE" onclick="filterKazanim('SE',this)">Sözlü Etkileşim</button>
+        <button class="filter-btn SU" onclick="filterKazanim('SU',this)">Sözlü Üretim</button>
+        <button class="filter-btn O" onclick="filterKazanim('O',this)">Okuma</button>
+        <button class="filter-btn Y" onclick="filterKazanim('Y',this)">Yazma</button>
+      </div>
+      <div class="kazanim-pool" id="kazanim-pool">
+        <span style="color:var(--text3);font-size:.85rem;padding:8px">← Önce seviye seçin</span>
+      </div>
+    </div>
+
+    <!-- AKTİVİTE -->
+    <div class="section-card">
+      <div class="section-title"><span class="dot"></span>Aile Aktivitesi Önerisi</div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="btn-row">
+          <button class="ai-btn" id="aktivite-btn" onclick="aiAktiviteOner()">🏠 Yapay Zeka ile Aktivite Öner</button>
+          <span id="aktivite-status"></span>
+        </div>
+        <div class="form-group"><label>Aktivite Notu (aileler için)</label>
+          <textarea id="aktivite-text" placeholder="Bu hafta evde yapabilecekleriniz…"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row" style="justify-content:flex-end;margin-bottom:24px">
+      <button class="btn-secondary" onclick="resetForm()">🔄 Temizle</button>
+      <button class="btn-primary" onclick="onizlemeGoster()">👁 Önizle &amp; İndir</button>
+    </div>
+
+    <div id="preview-container" style="display:none">
+      <div class="preview-area">
+        <div id="cizelge-output"></div>
+        <div class="preview-controls">
+          <button class="btn-word" id="word-btn" onclick="wordIndir()">📄 Word Belgesi İndir (.docx)</button>
+          <button class="btn-secondary" onclick="haftalikKaydet()">💾 Aylık Özete Ekle</button>
+          <button class="btn-secondary" onclick="document.getElementById('preview-container').style.display='none'">✕ Kapat</button>
+          <span id="word-status"></span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /haftalik -->
+
+  <!-- ══ AYLIK TAB ══ -->
+  <div id="tab-aylik" class="tab-panel">
+    <div class="section-card">
+      <div class="section-title"><span class="dot"></span>Aylık Özet Ayarları</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Öğrenci Adı</label><input type="text" id="aylik-ogrenci" placeholder="Ad Soyad"></div>
+        <div class="form-group"><label>Ay / Dönem</label><input type="text" id="aylik-donem" placeholder="Ocak 2025"></div>
+      </div>
+    </div>
+    <div id="weekly-cards" class="monthly-grid">
+      <div class="empty-state" style="grid-column:1/-1"><div class="icon">📭</div><p>Haftalık sekmesinden çizelge oluşturup "Aylık Özete Ekle" butonuna tıklayın.</p></div>
+    </div>
+    <div class="btn-row" style="justify-content:flex-end;margin-top:16px">
+      <button class="btn-secondary" onclick="clearAylik()">🗑️ Tümünü Temizle</button>
+      <button class="btn-primary" onclick="aylikCizelgeGoster()">📊 Aylık Çizelgeyi Oluştur</button>
+    </div>
+    <div id="aylik-preview" style="display:none;margin-top:24px">
+      <div class="preview-area">
+        <div id="aylik-output"></div>
+        <div class="preview-controls">
+          <button class="btn-word" id="aylik-word-btn" onclick="aylikWordIndir()">📄 Word Belgesi İndir (.docx)</button>
+          <span id="aylik-word-status"></span>
+          <button class="btn-secondary" onclick="document.getElementById('aylik-preview').style.display='none'">✕ Kapat</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<script src="https://unpkg.com/docx@9.0.3/build/index.js"></script>
+<script>
+// ══════════════════════════════════════════════════════
+//  PROGRAM VERİSİ — tüm seviyeler
+// ══════════════════════════════════════════════════════
+const PROGRAM = {
+  bas: ["Tanışma / Selamlaşma","Sayılar","Renkler","Sınıf eşyaları","Basit sorular","Bu / Şu / O","Bulunma eki","İyelik eki","Evimin bölümleri","Nerede?","Aile - soy ağacı","Yiyecek ve içecekler","Vücudumuz","Kıyafetler","Şimdiki zaman (ilk pratik)","Rutin anlatma","Yönelme eki","Ayrılma eki","Mevsimler"],
+  ileri: ["Tanışma (ileri)","Konuşma – Bul/Göster/Konuş","İzle–Çiz–Konuş","İzle–Göster–Konuş","İzle–Konuş","İzle–Öğren–Konuş","İzle–Yaz–Konuş","Çiz–Konuş","Yiyeceği Göster–Konuş","Bak–Tahmin Et–Kontrol Et","Bak–Konuş–Anlat","İzle–Konuş–Tarif Et","İzle–Konuş–Anlat"],
+  A1: ["Tanışma","Alfabe hazırlık","Alfabeye giriş","Sayılar etkinliği","Şifreli sayı","Odamdaki eşyalar","Bu/Şu/O – Bunlar/Şunlar/Onlar","Çokluk eki ve soru eki","Evim","Evimi tanıyorum","Var/Yok ve bulunma","Sıfatlar","İsim cümleleri ve iyelik ekleri","Dikte","Aile soy ağacı","Şimdiki zamanın olumlusu","Şimdiki zaman pratik","Şimdiki zamanın olumsuzu ve sorusu","Yazma (Padlet)","Okuma","Ayrılma ve yönelme ekleri","İyelik ekleri","Dilbilgisi pratik","Konuşma","Dinleme ve pratik","Kulüp kurma ve sunum","-Dan -a kadar","Geçmiş zaman","Arkadaşını anlat","Fark bulma","Diktat","Kur sonu sınavı"],
+  A2: ["Belirtme durumu","Emir kipi","Spor","Sanal müzede gezi","Dinleme ve eşleştirme","Çiz ve anlat","Konuşma","-Dan önce / -dan sonra","Okuma","Geçmiş zaman","İzle ve yaz","Dilbilgisi","Dinleme","Hikaye yazma","Münazara","Şarkılarla Türkçe","Dinle ve tamamla","Biyografi","Cümle sıralama","Zaman çizelgesi oluşturma","Diyalog yazma","Vücudumu tanıyalım","Kur sonu sınavı"],
+  B1: ["Tanışma","Zarf fiil (-(y)arak / -(y)a...-(y)a)","Yazma","Oyun","Dinleme","İzle ve öğren","Şimdiki zamanın hikayesi","Zarf fiil (-ken)","İsim fiil (-mak)","Okuma – Sadako","İsim fiil (-ma)","Emir kipinde dolaylı anlatım","İsim fiil (-ış)","Görsel inceleme oyunu – Havalimanı","Gereklilik kipi (-meli/-malı)","Gereklilik kipi (gerek/lazım)","Görsel inceleme – Alışveriş merkezi","Canva'da afiş tasarlama","Derdini anlat çözeym","Hikaye okuma saati","Hikaye değerlendirme","Brochür hazırlama","Dilek kipi","Gereklilik kipinin hikayesi","Müzakere","Göçebe yaşam","Zarf fiiller genel","Kur tamamlama"],
+  B2a: ["Tanışma","İştaş fiil","Dönüşlü fiil","Okuma","Edilgen fiil","Tatilde nereye gidelim?","Beraberinde öğrenelim","Dilbilgisi – sıfat fiil / kalıcı isim","Genel tekrar","İzle–öğren","Yazma","Dinleme","Kur bitimi"],
+  B2b: ["Tanışma","B1 tekrar kahootu","Beraberinde yazalım","İştaş fiil","Dinleme: Ayder Yaylası","Dönüşlü fiil","Yazma","Konuşma","Edilgen fiil","Tatil arkadaşını bul","İzle–öğren – tatilde nereye?","Dinleme: Alman çift","Dilbilgisi","Geçmişten günümüze teknoloji","Hava ulaşım araçları","Testi çöz","Dinleme","Okuma","Yazma","Kur tamamlama"],
+  C1: ["Okuma","Dinleme","Yazma","İzle–öğren","İzle–konuş","Müzakere","Drama oyunu","Günlük ifadeler","İzle–öğren–tartış","İzle–konuş–tartış–yorum yap","Konuşma","Kur bitimi"]
+};
+
+const SEVİYE_ETİKET = {bas:"6 Yaş Başlangıç",ileri:"6 Yaş İleri",A1:"A1",A2:"A2",B1:"B1",B2a:"B2 (7–10 Yaş)",B2b:"B2 (11–14 Yaş)",C1:"C1"};
+
+// ══════════════════════════════════════════════════════
+//  KAZANIM VERİSİ
+// ══════════════════════════════════════════════════════
+const KAZANIMLAR = {
+  bas:{
+    D:[{kod:"OÖ.D.1",metin:"Selamlaşma ve tanışmaya ilişkin temel kalıp ifadeleri tanır."},{kod:"OÖ.D.2",metin:"Çevresindeki nesnelerin adını tanır."},{kod:"OÖ.D.3",metin:"Basit yönergeleri dinleyerek takip eder."},{kod:"OÖ.D.4",metin:"Sayıları ve renkleri dinleyerek tanır."},{kod:"OÖ.D.5",metin:"Aile bireylerinin adlarını/akrabalık isimlerini dinleyerek belirler."},{kod:"OÖ.D.6",metin:"Temel soru ifadelerini (kim, ne, nerede, nasıl) dinleyerek tanır."}],
+    SE:[{kod:"OÖ.SE.1",metin:"Selamlaşma ve tanışmaya ilişkin temel kalıp ifadeleri kullanır."},{kod:"OÖ.SE.2",metin:"Çevresindeki nesnelerin adını sorar/söyler."},{kod:"OÖ.SE.3",metin:"Diyaloglarında temel soru ifadelerini kullanır."},{kod:"OÖ.SE.4",metin:"Aile bireyleri hakkında basit ifadeler kullanır."},{kod:"OÖ.SE.5",metin:"Konumla ilgili basit ifadeleri kullanır (nerede, burada, orada)."}],
+    SU:[{kod:"OÖ.SÜ.1",metin:"Selamlaşma ve tanışma kalıplarını sesletir."},{kod:"OÖ.SÜ.2",metin:"Görsellerle verilen nesneleri/hayvanları adlandırır."},{kod:"OÖ.SÜ.3",metin:"Kendini ve ailesini çok basit cümlelerle tanıtır."},{kod:"OÖ.SÜ.4",metin:"Günlük rutinleri basit ifadelerle anlatır."},{kod:"OÖ.SÜ.5",metin:"Çevresindeki mekânları/eşyaları basit ifadelerle anlatır."}],
+    O:[],Y:[]
+  },
+  ileri:{
+    D:[{kod:"OÖ.İ.D.1",metin:"Kısa ve basit konuşmaları takip eder."},{kod:"OÖ.İ.D.2",metin:"Görsel destekli anlatımları anlar."},{kod:"OÖ.İ.D.3",metin:"Günlük konuşmalarda sık kullanılan ifadeleri tanır."}],
+    SE:[{kod:"OÖ.İ.SE.1",metin:"Kısa diyaloglar kurarak konuşmayı sürdürür."},{kod:"OÖ.İ.SE.2",metin:"Görseller üzerinden sorular sorar ve yanıt verir."},{kod:"OÖ.İ.SE.3",metin:"İzlediği kısa videoları basit cümlelerle aktarır."}],
+    SU:[{kod:"OÖ.İ.SÜ.1",metin:"Gördüklerini/izlediklerini basit cümlelerle anlatır."},{kod:"OÖ.İ.SÜ.2",metin:"Çevresindeki nesneleri betimleyerek anlatır."},{kod:"OÖ.İ.SÜ.3",metin:"Günlük yaşamdan olayları kısaca aktarır."}],
+    O:[],Y:[]
+  },
+  A1:{
+    D:[{kod:"A1.D.1",metin:"Alfabedeki harflerin karşılığı olan sesleri ayırt eder."},{kod:"A1.D.2",metin:"Selamlaşma, tanışma ve vedalaşmayla ilgili temel kalıp ifadeleri tanır."},{kod:"A1.D.3",metin:"Çevresindeki nesnelerin adını tanır."},{kod:"A1.D.4",metin:"Çevresindeki yer/mekân adlarını tanır."},{kod:"A1.D.6",metin:"Günlük hayatta sık kullanılan söz varlığının anlamlarını bağlamdan hareketle tahmin eder."},{kod:"A1.D.9",metin:"Günlük rutinlere ilişkin kısa konuşmaları anlar."},{kod:"A1.D.10",metin:"Temel soru ifadelerini tanır."},{kod:"A1.D.12",metin:"Basit kişisel tanıtım içeren konuşmaları anlar."},{kod:"A1.D.13",metin:"Günlük hayattaki basit yönergeleri takip eder."},{kod:"A1.D.14",metin:"Temel akrabalık adlarını belirler."},{kod:"A1.D.15",metin:"Görsellerle ifade edilmiş durumlar/olaylar ile ilgili basit cümleleri anlar."},{kod:"A1.D.16",metin:"Temel betimleyici ifadeleri belirler."},{kod:"A1.D.18",metin:"Tarih/zaman ifadelerini tanır."},{kod:"A1.D.22",metin:"Yol, yön ve adres tarifi içeren basit ifadeleri anlar."},{kod:"A1.D.23",metin:"Konum bildiren basit ifadeleri tanır."},{kod:"A1.D.29",metin:"Dinlediklerinin konusunu belirler."},{kod:"A1.D.33",metin:"Türkçenin telaffuz özelliklerini fark eder."},{kod:"A1.D.36",metin:"Sayısal ifadeleri tanır."},{kod:"A1.D.41",metin:"Geçmişe ilişkin olay ve durumları belirler."}],
+    SE:[{kod:"A1.SE.1",metin:"Selamlaşma, tanışma ve vedalaşmayla ilgili temel kalıp ifadeleri kullanır."},{kod:"A1.SE.2",metin:"Karşılıklı konuşmalarda duruma uygun kalıp ifadeleri kullanır."},{kod:"A1.SE.3",metin:"Çevresindeki nesnelerin adını sorar/söyler."},{kod:"A1.SE.5",metin:"Konuşmalarda temel soru ifadelerini kullanır."},{kod:"A1.SE.6",metin:"Konuşma esnasında sorular sorar ve sorulara cevap verir."},{kod:"A1.SE.7",metin:"Konuşmalarda kendisiyle ilgili temel sorulara cevap verir."},{kod:"A1.SE.8",metin:"Diyaloglarında temel betimleyicileri kullanır."},{kod:"A1.SE.11",metin:"Diyaloglarında akrabalık adlarını kullanır."},{kod:"A1.SE.15",metin:"Duygu durumlarını ifade eden basit diyaloglar kurar."},{kod:"A1.SE.20",metin:"Yardım talebi/izin/rica/özür içeren diyaloglar kurar."},{kod:"A1.SE.23",metin:"Yol, yön ve adres tariflerine ilişkin basit diyaloglar kurar."},{kod:"A1.SE.24",metin:"Konuşmalarında konum bildiren basit ifadeleri kullanır."},{kod:"A1.SE.30",metin:"Geçmiş olaylar hakkındaki konuşmalara katılır."},{kod:"A1.SE.32",metin:"Günlük rutinler hakkında diyaloglar kurar."},{kod:"A1.SE.34",metin:"Kendini/ailesini/bir başkasını basit ifadelerle tanıtır."}],
+    SU:[{kod:"A1.SÜ.1",metin:"Alfabedeki harfleri sesletir."},{kod:"A1.SÜ.2",metin:"Kelimeleri doğru telaffuz eder."},{kod:"A1.SÜ.3",metin:"Konuşmalarında yeni öğrendiği kelime ve kalıp ifadeleri kullanır."},{kod:"A1.SÜ.4",metin:"Kendisini/ailesini/bir başkasını basit cümlelerle tanıtır."},{kod:"A1.SÜ.5",metin:"Konuşmalarında temel betimleyici ifadeleri kullanır."},{kod:"A1.SÜ.8",metin:"Görsellerle ifade edilmiş mekânları/olayları/durumları basit cümlelerle anlatır."},{kod:"A1.SÜ.10",metin:"Yakın çevresini basit cümlelerle tanıtır."},{kod:"A1.SÜ.12",metin:"Bir olayı/durumu oluş sırasına göre basit ifadelerle anlatır."},{kod:"A1.SÜ.13",metin:"Kişisel deneyimlerini ana hatlarıyla anlatır."},{kod:"A1.SÜ.15",metin:"Kişisel duygularını basit cümlelerle anlatır."},{kod:"A1.SÜ.17",metin:"Aşina olduğu konularda görsellerle desteklenmiş basit bir sunum yapar."},{kod:"A1.SÜ.20",metin:"Günlük rutinlerini/alışkanlıklarını basit cümlelerle anlatır."}],
+    O:[{kod:"A1.O.1",metin:"Alfabedeki harfleri tanır."},{kod:"A1.O.2",metin:"Selamlaşma, tanışma ve vedalaşmayla ilgili kelime ve kalıp ifadeleri tanır."},{kod:"A1.O.5",metin:"Sayısal ifadeleri tanır."},{kod:"A1.O.6",metin:"Temel soru ifadelerini tanır."},{kod:"A1.O.8",metin:"Temel kişisel bilgileri belirler."},{kod:"A1.O.9",metin:"Günlük hayattaki basit yönergeleri takip eder."},{kod:"A1.O.10",metin:"Temel akrabalık adlarını tanır."},{kod:"A1.O.12",metin:"Temel betimleyici ifadeleri tanır."},{kod:"A1.O.13",metin:"Tarih/zaman ifadelerini tanır."},{kod:"A1.O.22",metin:"Görsellerle desteklenmiş basit metinleri anlar."},{kod:"A1.O.23",metin:"Basit metinlerdeki olayların oluş sırasını belirler."},{kod:"A1.O.25",metin:"Basit, kısa e-posta ve iletileri anlar."},{kod:"A1.O.34",metin:"Metinlerdeki günlük rutinlere ilişkin ifadeleri belirler."},{kod:"A1.O.39",metin:"Metnin konusunu ve temel iletisini belirler."},{kod:"A1.O.45",metin:"Geçmişe ilişkin olay ve durumları belirler."}],
+    Y:[{kod:"A1.Y.1",metin:"Alfabedeki harfleri doğru biçimde yazar."},{kod:"A1.Y.2",metin:"Betimleyici metinler yazar."},{kod:"A1.Y.3",metin:"Dikte edilen kısa bir metni yazar."},{kod:"A1.Y.4",metin:"Dinlediği kelime ve basit cümleleri yazar."},{kod:"A1.Y.5",metin:"Yazılarında yeni öğrendiği kelimeleri/kalıp ifadeleri kullanır."},{kod:"A1.Y.9",metin:"Yazılarında temel soru ifadelerini kullanır."},{kod:"A1.Y.10",metin:"Temel kişisel bilgiler içeren formları doldurur."},{kod:"A1.Y.12",metin:"Olayları oluş sırasına göre yazar."},{kod:"A1.Y.18",metin:"Duygu durumlarını ifade eden basit metinler yazar."},{kod:"A1.Y.20",metin:"Günlük rutinlerini basit cümlelerle yazar."},{kod:"A1.Y.21",metin:"Kendisini/ailesini/bir başkasını basit cümlelerle tanıtır."},{kod:"A1.Y.24",metin:"Durumlara/günlük ihtiyaçlara yönelik listeler hazırlar."},{kod:"A1.Y.25",metin:"Günlük hayata ilişkin basit not ve iletiler yazar."},{kod:"A1.Y.32",metin:"Görsellerden hareketle basit cümleler yazar."},{kod:"A1.Y.38",metin:"Geçmiş olaylara ilişkin basit metinler yazar."},{kod:"A1.Y.41",metin:"Kişisel deneyimlerini anlatan kısa metinler yazar."}]
+  },
+  A2:{
+    D:[{kod:"A2.D.1",metin:"Hava durumuyla ilgili bilgileri belirler."},{kod:"A2.D.2",metin:"Günlük hayatta sık kullanılan söz varlığının anlamlarını bağlamdan hareketle tahmin eder."},{kod:"A2.D.6",metin:"Günlük rutinlere ilişkin konuşmaları anlar."},{kod:"A2.D.9",metin:"Kişisel tanıtım içeren konuşmaları anlar."},{kod:"A2.D.10",metin:"Bir şeyin/işin yapılışına ilişkin tarif ve yönergeleri takip eder."},{kod:"A2.D.15",metin:"Betimleyici ifadeleri belirler."},{kod:"A2.D.22",metin:"Haberlerdeki yer, kişi, konu/olay ve zamanla ilgili bilgileri ayırt eder."},{kod:"A2.D.30",metin:"Dinlediklerinin konusunu belirler."},{kod:"A2.D.31",metin:"Tavsiye/uyarı bildiren cümleleri ayırt eder."},{kod:"A2.D.37",metin:"Karşılaştırma içeren konuşmaları/metinleri anlar."},{kod:"A2.D.38",metin:"Metinde verilen olay/bilgileri zaman ve mantık akışına göre sıralar."},{kod:"A2.D.44",metin:"Olumlu ve olumsuz görüşleri ayırt eder."},{kod:"A2.D.47",metin:"Öyküleyici metinlerdeki olay örgüsü, yer, zaman ve kişileri belirler."},{kod:"A2.D.55",metin:"Geçmişe ilişkin olayları/durumları belirler."}],
+    SE:[{kod:"A2.SE.1",metin:"Tanışma ve tanıştırmayla ilgili diyaloglar kurar."},{kod:"A2.SE.3",metin:"Konuşma esnasında sorular sorar ve sorulara cevap verir."},{kod:"A2.SE.4",metin:"Diyaloglarında betimleyici ifadeleri kullanır."},{kod:"A2.SE.6",metin:"Günlük hayata ilişkin bilgilendirme/yönlendirme/uyarı cümleleri içeren diyaloglar kurar."},{kod:"A2.SE.12",metin:"Diyaloglarında öneri ifadeleri kullanır."},{kod:"A2.SE.14",metin:"Diyaloglarında karşılaştırmalara yer verir."},{kod:"A2.SE.20",metin:"Konuşmalarında gerekçelendirme ifadelerini kullanır."},{kod:"A2.SE.25",metin:"Tercih/teklif ifadeleri içeren diyaloglar kurar."},{kod:"A2.SE.26",metin:"Tavsiye/uyarı ifadeleri içeren diyaloglar kurar."},{kod:"A2.SE.29",metin:"Plan/tasarı/hayallerin konuşulduğu diyaloglara katılır."},{kod:"A2.SE.31",metin:"Konuşmalarında duruma uygun duygu/düşünce/görüşlere yer verir."},{kod:"A2.SE.36",metin:"Geçmiş olaylar/durumlar hakkındaki konuşmalara katılır."},{kod:"A2.SE.37",metin:"Günlük rutinlerin konuşulduğu diyaloglara katılır."}],
+    SU:[{kod:"A2.SÜ.2",metin:"Konuşmalarında yeni öğrendiği kelime ve kalıp ifadeleri kullanır."},{kod:"A2.SÜ.5",metin:"Gözlem ve izlenim içeren konuşmalar yapar."},{kod:"A2.SÜ.6",metin:"Kendisini/ailesini/bir başkasını tanıtır."},{kod:"A2.SÜ.7",metin:"Konuşmalarında betimleyici ifadeleri kullanır."},{kod:"A2.SÜ.9",metin:"Görsellerle desteklenmiş bir metni anlatır."},{kod:"A2.SÜ.13",metin:"Yazılı/sözlü bir metni kendi cümleleriyle ifade eder."},{kod:"A2.SÜ.14",metin:"Yaşadığı veya şahit olduğu bir olayı anlatır."},{kod:"A2.SÜ.20",metin:"Bir konu/durum hakkında duygularını ifade eden konuşmalar yapar."},{kod:"A2.SÜ.21",metin:"Bir konu hakkındaki düşüncelerini/görüşlerini örneklendirerek anlatır."},{kod:"A2.SÜ.22",metin:"Konuşmalarında gerekçelendirme ifadelerini kullanır."},{kod:"A2.SÜ.24",metin:"Günlük rutinlerini anlatır."},{kod:"A2.SÜ.29",metin:"Plan/tasarı/hayallerini anlatır."},{kod:"A2.SÜ.37",metin:"Bir süreci aşamalarıyla anlatır."},{kod:"A2.SÜ.47",metin:"Geçmiş olaylar/durumlar hakkında konuşur."}],
+    O:[{kod:"A2.O.1",metin:"Söz varlığı unsurlarını bağlamdan hareketle anlamlandırır."},{kod:"A2.O.7",metin:"Kişisel bilgiler içeren metinleri anlar."},{kod:"A2.O.9",metin:"Bir durum/işin yapılışına ilişkin tarif ve yönergeleri takip eder."},{kod:"A2.O.13",metin:"Basit betimleyici ifadeleri tanır."},{kod:"A2.O.17",metin:"Bilinen/güncel konularda yazılmış basit metinleri anlar."},{kod:"A2.O.18",metin:"Metinlerdeki karşılaştırma unsurlarını belirler."},{kod:"A2.O.24",metin:"Bir haber metnindeki yer, kişi, konu/olay ve zamanla ilgili bilgileri belirler."},{kod:"A2.O.26",metin:"E-posta veya mektuplardaki iletileri anlar."},{kod:"A2.O.32",metin:"Metinlerdeki tavsiye/uyarı cümlelerini belirler."},{kod:"A2.O.35",metin:"Metinlerdeki düşünce/görüşleri belirler."},{kod:"A2.O.40",metin:"Metinde verilen olay/bilgileri zaman ve mantık akışına göre sıralar."},{kod:"A2.O.42",metin:"Öyküleyici metinlerdeki olay örgüsü, yer, zaman ve kişileri belirler."},{kod:"A2.O.46",metin:"Metnin konusunu ve temel iletisini belirler."},{kod:"A2.O.60",metin:"Geçmişe ilişkin olayları/durumları belirler."}],
+    Y:[{kod:"A2.Y.1",metin:"Betimleyici metinler yazar. (A2)"},{kod:"A2.Y.2",metin:"Konuya uygun kelime ve ifadeleri kullanarak paragraflar yazar."},{kod:"A2.Y.3",metin:"Gerçek veya hayal ürünü olaylara ilişkin kısa metinler yazar."},{kod:"A2.Y.4",metin:"Yaşadıklarına ilişkin kısa metinler yazar."},{kod:"A2.Y.5",metin:"Günlük hayata ilişkin kısa mektup/e-posta yazar."},{kod:"A2.Y.6",metin:"Plan/tasarı/hayallerini anlatan metinler yazar."},{kod:"A2.Y.7",metin:"Günlük rutinlerini yazar."},{kod:"A2.Y.8",metin:"Karşılaştırma içeren metinler yazar."},{kod:"A2.Y.9",metin:"Tavsiye/öneri içeren metinler yazar."},{kod:"A2.Y.10",metin:"Geçmiş olayları anlatan metinler yazar."}]
+  },
+  B1:{
+    D:[{kod:"B1.D.1",metin:"Günlük konuşmaların ana fikrini ve ayrıntılarını belirler."},{kod:"B1.D.2",metin:"Açık ifade edilen görüşleri ve tutumları anlar."},{kod:"B1.D.3",metin:"Belgesel/haber gibi uzun metinleri takip eder."},{kod:"B1.D.4",metin:"Bağlamdan yola çıkarak bilinmeyen kelimelerin anlamını tahmin eder."},{kod:"B1.D.5",metin:"Kalıplaşmış ve deyimsel ifadeleri dinleyerek tanır."}],
+    SE:[{kod:"B1.SE.1",metin:"Çeşitli iletişim durumlarına uygun dil kullanır."},{kod:"B1.SE.2",metin:"Tartışmalara katılarak görüş bildirir ve gerekçelendirir."},{kod:"B1.SE.3",metin:"Bir konuyu çeşitli yönleriyle ele alarak sunar."},{kod:"B1.SE.4",metin:"Karşılıklı konuşmada sözü sürdürme ifadeleri kullanır."},{kod:"B1.SE.5",metin:"Fikirlerini açıklar, karşılaştırır ve yorumlar."}],
+    SU:[{kod:"B1.SÜ.1",metin:"Aşina olduğu konularda hazırlıksız konuşmalar yapar."},{kod:"B1.SÜ.2",metin:"Okuduğu/izlediği metinleri özetler."},{kod:"B1.SÜ.3",metin:"Bir olay veya deneyimi ayrıntılı biçimde anlatır."},{kod:"B1.SÜ.4",metin:"Görüş, tutum ve tercihlerini gerekçelendirerek açıklar."},{kod:"B1.SÜ.5",metin:"İlgi alanlarına giren konularda kısa sunumlar yapar."}],
+    O:[{kod:"B1.O.1",metin:"Günlük hayata ilişkin metin türlerini okuyarak anlar."},{kod:"B1.O.2",metin:"Metindeki ana fikri ve yazarın amacını belirler."},{kod:"B1.O.3",metin:"Söz varlığını bağlamdan çıkarım yaparak genişletir."},{kod:"B1.O.4",metin:"Öykü, makale, haber gibi metin türlerini anlayarak okur."},{kod:"B1.O.5",metin:"Metindeki örtük anlamları ve ima edilen bilgileri çıkarır."}],
+    Y:[{kod:"B1.Y.1",metin:"Tanıdık konularda tutarlı ve bağlantılı metinler yazar."},{kod:"B1.Y.2",metin:"Kişisel mektup, e-posta veya günlük yazar."},{kod:"B1.Y.3",metin:"Bir olay ya da deneyimi ayrıntılı şekilde yazar."},{kod:"B1.Y.4",metin:"Kısa bir rapor veya biyografi oluşturur."},{kod:"B1.Y.5",metin:"Tartışmalı bir konuda kendi görüşünü içeren metin yazar."}]
+  },
+  B2a:{
+    D:[{kod:"B2.D.1",metin:"Standart konuşmaların büyük bölümünü anlar."},{kod:"B2.D.2",metin:"Medya metinlerindeki (haber, belgesel) temel bilgileri çıkarır."},{kod:"B2.D.3",metin:"Konuşmacının tutum ve niyetini belirler."},{kod:"B2.D.4",metin:"Tartışma ve münazaralardaki farklı görüşleri takip eder."}],
+    SE:[{kod:"B2.SE.1",metin:"Akıcı ve doğal bir şekilde konuşmaları sürdürür."},{kod:"B2.SE.2",metin:"Tartışmalarda iddiaları destekleyerek savunur."},{kod:"B2.SE.3",metin:"Karmaşık konularda ayrıntılı bilgi alışverişinde bulunur."},{kod:"B2.SE.4",metin:"Fikirleri geliştirirken uygun bağlaçlar ve geçiş ifadeleri kullanır."}],
+    SU:[{kod:"B2.SÜ.1",metin:"Geniş bir konular yelpazesinde açık ve ayrıntılı sunum yapar."},{kod:"B2.SÜ.2",metin:"Farklı bakış açılarının avantaj ve dezavantajlarını tartışır."},{kod:"B2.SÜ.3",metin:"Okuduğu metinleri kapsamlı şekilde özetler."}],
+    O:[{kod:"B2.O.1",metin:"Uzun ve karmaşık metin türlerini anlayarak okur."},{kod:"B2.O.2",metin:"Edebî metinlerdeki biçem ve üslup özelliklerini fark eder."},{kod:"B2.O.3",metin:"Akademik ve mesleki metinlerdeki ana fikri belirler."}],
+    Y:[{kod:"B2.Y.1",metin:"Açık ve iyi yapılandırılmış uzun metinler yazar."},{kod:"B2.Y.2",metin:"Çeşitli konularda eleştirel bakış açısı içeren yazılar üretir."},{kod:"B2.Y.3",metin:"Resmi ve gayri resmî yazışmaları uygun dil düzeyinde yazar."}]
+  },
+  B2b:{
+    D:[{kod:"B2.D.1",metin:"Standart konuşmaların büyük bölümünü anlar."},{kod:"B2.D.2",metin:"Medya metinlerindeki temel bilgileri çıkarır."},{kod:"B2.D.3",metin:"Konuşmacının tutum ve niyetini belirler."},{kod:"B2.D.4",metin:"Tartışma ve münazaralardaki farklı görüşleri takip eder."},{kod:"B2.D.5",metin:"Kültürel içerikli konuşmaları (gelenek, tarih, sanat) anlar."}],
+    SE:[{kod:"B2.SE.1",metin:"Akıcı ve doğal bir şekilde konuşmaları sürdürür."},{kod:"B2.SE.2",metin:"Tartışmalarda iddiaları destekleyerek savunur."},{kod:"B2.SE.3",metin:"Karmaşık konularda ayrıntılı bilgi alışverişinde bulunur."},{kod:"B2.SE.4",metin:"Fikirleri geliştirirken uygun bağlaçlar ve geçiş ifadeleri kullanır."},{kod:"B2.SE.5",metin:"Kültürel, sosyal ve güncel konularda görüş bildirir."}],
+    SU:[{kod:"B2.SÜ.1",metin:"Geniş bir konular yelpazesinde açık ve ayrıntılı sunum yapar."},{kod:"B2.SÜ.2",metin:"Farklı bakış açılarının avantaj ve dezavantajlarını tartışır."},{kod:"B2.SÜ.3",metin:"Okuduğu metinleri kapsamlı şekilde özetler."},{kod:"B2.SÜ.4",metin:"Kültürel ve sanatsal konularda konuşmalar yapar."}],
+    O:[{kod:"B2.O.1",metin:"Uzun ve karmaşık metin türlerini anlayarak okur."},{kod:"B2.O.2",metin:"Edebî metinlerdeki biçem ve üslup özelliklerini fark eder."},{kod:"B2.O.3",metin:"Akademik ve mesleki metinlerdeki ana fikri belirler."},{kod:"B2.O.4",metin:"Tarihî ve kültürel içerikli metinleri anlayarak yorumlar."}],
+    Y:[{kod:"B2.Y.1",metin:"Açık ve iyi yapılandırılmış uzun metinler yazar."},{kod:"B2.Y.2",metin:"Çeşitli konularda eleştirel bakış açısı içeren yazılar üretir."},{kod:"B2.Y.3",metin:"Resmi ve gayri resmî yazışmaları uygun dil düzeyinde yazar."},{kod:"B2.Y.4",metin:"Kültürel veya sosyal bir konuyu araştırarak kısa rapor yazar."}]
+  },
+  C1:{
+    D:[{kod:"C1.D.1",metin:"Uzun ve karmaşık konuşmaları zorluk çekmeden anlar."},{kod:"C1.D.2",metin:"Örtük anlam, ironi veya mizahı sözlü iletişimde kavrar."},{kod:"C1.D.3",metin:"Akademik ve mesleki tartışmaları takip eder."},{kod:"C1.D.4",metin:"Kültürel ve edebî içerikli radyo/TV programlarını anlar."}],
+    SE:[{kod:"C1.SE.1",metin:"Doğal bir akıcılıkla ve kendiliğinden konuşur."},{kod:"C1.SE.2",metin:"Karmaşık ve tartışmalı konularda ayrıntılı fikir alışverişi yapar."},{kod:"C1.SE.3",metin:"Sosyal ve mesleki bağlamlarda dili esnek ve etkin biçimde kullanır."},{kod:"C1.SE.4",metin:"Anlaşmazlık ve müzakere durumlarında dili uygun şekilde yönetir."}],
+    SU:[{kod:"C1.SÜ.1",metin:"Çeşitli konularda açık ve iyi yapılandırılmış sunumlar yapar."},{kod:"C1.SÜ.2",metin:"Soyut ve karmaşık konuları akıcı biçimde açıklar."},{kod:"C1.SÜ.3",metin:"Farklı bakış açılarını değerlendirerek eleştirel yorum yapar."}],
+    O:[{kod:"C1.O.1",metin:"Uzun, karmaşık ve biçimsel metinleri anlayarak okur."},{kod:"C1.O.2",metin:"Edebî, eleştirel ve akademik metinleri anlayarak yorumlar."},{kod:"C1.O.3",metin:"Örtük anlam ve yazarın niyetini metinden çıkarır."}],
+    Y:[{kod:"C1.Y.1",metin:"Akıcı ve doğal bir üslupla uzun metinler yazar."},{kod:"C1.Y.2",metin:"Karmaşık konularda kapsamlı analitik metinler üretir."},{kod:"C1.Y.3",metin:"Resmi raporlar, makaleler ve eleştiriler yazar."},{kod:"C1.Y.4",metin:"Edebî veya kültürel bir konuyu derinlemesine yazıya döker."}]
+  }
+};
+
+const BECERI_ADI={D:'Dinleme/İzleme',SE:'Sözlü Etkileşim',SU:'Sözlü Üretim',O:'Okuma',Y:'Yazma'};
+const BECERI_COLOR={D:'E05A28',SE:'2A6B5E',SU:'6B5EA8',O:'2864A8',Y:'C8802A'};
+
+// ══════════════════════════════════════════════════════
+//  DURUM
+// ══════════════════════════════════════════════════════
+let selectedHaftalar=new Set();
+let selectedKonular=new Set();
+let selectedKazanimlar=new Set();
+let kazanimFilter='ALL';
+let weeklyData=[];
+
+// ══════════════════════════════════════════════════════
+//  SUPABASE BAĞLANTISI
+//  Aşağıdaki iki satırı kendi değerlerinizle doldurun:
+// ══════════════════════════════════════════════════════
+const SB_URL  = https://sb_publishable_atfNRU-h7m63XQ4enE0BwQ_jtUl75HK;   // örn: https://abcdef.supabase.co
+const SB_KEY  = sb_secret_Y2Y7YKhxg17oYXiWVtrwfg_9vPn6QIv; // Project Settings → API → anon public
+
+const SB_TABLE = 'haftalik_veriler';
+
+async function sbFetch(path, opts={}){
+  const res = await fetch(SB_URL+'/rest/v1/'+path, {
+    headers:{
+      'apikey': SB_KEY,
+      'Authorization': 'Bearer '+SB_KEY,
+      'Content-Type': 'application/json',
+      'Prefer': opts.prefer||'return=representation',
+      ...(opts.headers||{})
+    },
+    ...opts
+  });
+  if(!res.ok){ const t=await res.text(); throw new Error(t); }
+  // 204 No Content → return []
+  if(res.status===204) return [];
+  return res.json();
+}
+
+async function dbYukle(){
+  try{
+    const rows = await sbFetch(SB_TABLE+'?order=olusturulma.asc');
+    weeklyData = rows.map(r=>({
+      id: r.id,
+      ogrenci: r.ogrenci,
+      haftaNo: r.hafta_no,
+      tarihStr: r.tarih_str,
+      seviye: r.seviye,
+      konular: r.konular||[],
+      kazanimlar: r.kazanimlar||[],
+      aktivite: r.aktivite||''
+    }));
+  }catch(e){
+    console.warn('Supabase bağlantı hatası, localStorage kullanılıyor:',e.message);
+    try{weeklyData=JSON.parse(localStorage.getItem('tyd_wd')||'[]');}catch(_){}
+  }
+}
+
+async function dbKaydet(entry){
+  const row={
+    ogrenci: entry.ogrenci,
+    hafta_no: entry.haftaNo,
+    tarih_str: entry.tarihStr,
+    seviye: entry.seviye,
+    konular: entry.konular,
+    kazanimlar: entry.kazanimlar,
+    aktivite: entry.aktivite||''
+  };
+  const rows = await sbFetch(SB_TABLE, {
+    method:'POST', prefer:'return=representation',
+    body: JSON.stringify(row)
+  });
+  // Supabase döndürdüğü id'yi entry'e yaz
+  return rows[0]?.id ?? entry.id;
+}
+
+async function dbSil(id){
+  await sbFetch(SB_TABLE+'?id=eq.'+id, {
+    method:'DELETE', prefer:'return=minimal'
+  });
+}
+
+async function dbHepsiniSil(){
+  // Tümünü sil: id > 0 koşulu tüm satırları yakalar
+  await sbFetch(SB_TABLE+'?id=gt.0', {
+    method:'DELETE', prefer:'return=minimal'
+  });
+}
+
+// ══════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', async ()=>{
+  const today=new Date();
+  document.getElementById('tarih1').valueAsDate=today;
+  buildHaftaGrid();
+  // Yükleniyor göstergesi
+  const wc=document.getElementById('weekly-cards');
+  wc.innerHTML='<div class="empty-state" style="grid-column:1/-1"><div class="spinner" style="margin:0 auto 12px"></div><p>Veriler yükleniyor…</p></div>';
+  await dbYukle();
+  renderWeekCards();
+});
+
+function buildHaftaGrid(){
+  document.getElementById('hafta-grid').innerHTML=
+    Array.from({length:36},(_,i)=>{const n=i+1;return `<div class="hafta-chip" data-n="${n}" onclick="toggleHafta(this,${n})">${n}. Hafta</div>`;}).join('');
+}
+function toggleHafta(el,n){
+  selectedHaftalar.has(n)?selectedHaftalar.delete(n):selectedHaftalar.add(n);
+  el.classList.toggle('selected');
+  const arr=[...selectedHaftalar].sort((a,b)=>a-b);
+  document.getElementById('hafta-secili-text').textContent=arr.length?arr.map(x=>x+'. Hafta').join(', '):'—';
+}
+
+// ══════════════════════════════════════════════════════
+//  SEVİYE / KONU / KAZANIM
+// ══════════════════════════════════════════════════════
+function onSeviyeChange(){
+  selectedKonular.clear();selectedKazanimlar.clear();
+  buildKonuGrid();renderKazanimPool();
+}
+function buildKonuGrid(){
+  const sev=document.getElementById('seviye').value;
+  const grid=document.getElementById('konu-grid');
+  if(!sev||!PROGRAM[sev]){grid.innerHTML='<div style="color:var(--text3);font-size:.85rem;padding:12px;grid-column:1/-1">← Önce seviye seçin</div>';return;}
+  grid.innerHTML=PROGRAM[sev].map((k)=>`<div class="konu-chip" onclick="toggleKonu(this)" data-konu="${encodeURIComponent(k)}"><span class="ck">✓</span><span>${k}</span></div>`).join('');
+}
+function toggleKonu(el){
+  const k=decodeURIComponent(el.dataset.konu);
+  selectedKonular.has(k)?selectedKonular.delete(k):selectedKonular.add(k);
+  el.classList.toggle('selected');
+}
+function renderKazanimPool(){
+  const sev=document.getElementById('seviye').value;
+  const pool=document.getElementById('kazanim-pool');
+  if(!sev||!KAZANIMLAR[sev]){pool.innerHTML='<span style="color:var(--text3);font-size:.85rem;padding:8px">← Önce seviye seçin</span>';return;}
+  const all=[];['D','SE','SU','O','Y'].forEach(b=>(KAZANIMLAR[sev][b]||[]).forEach(k=>all.push({...k,beceri:b})));
+  const filtered=kazanimFilter==='ALL'?all:all.filter(k=>k.beceri===kazanimFilter);
+  if(!filtered.length){pool.innerHTML='<span style="color:var(--text3);font-size:.85rem;padding:8px">Bu alanda kazanım yok.</span>';return;}
+  pool.innerHTML=filtered.map(k=>{
+    const sel=selectedKazanimlar.has(k.kod)?'selected':'';
+    const short=k.metin.length>64?k.metin.slice(0,64)+'…':k.metin;
+    return `<span class="kazanim-chip ${k.beceri} ${sel}" onclick="toggleKazanim(this,'${k.kod}')" title="${k.metin}"><strong>${k.kod}:</strong> ${short}</span>`;
+  }).join('');
+}
+function toggleKazanim(el,kod){
+  selectedKazanimlar.has(kod)?selectedKazanimlar.delete(kod):selectedKazanimlar.add(kod);
+  el.classList.toggle('selected');
+}
+function filterKazanim(type,btn){
+  kazanimFilter=type;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderKazanimPool();
+}
+function getSelectedKazanimObjects(){
+  const sev=document.getElementById('seviye').value;
+  if(!sev||!KAZANIMLAR[sev])return[];
+  const result=[];
+  ['D','SE','SU','O','Y'].forEach(b=>(KAZANIMLAR[sev][b]||[]).forEach(k=>{if(selectedKazanimlar.has(k.kod))result.push({...k,beceri:b});}));
+  return result;
+}
+
+// ══════════════════════════════════════════════════════
+//  AI ÖNERİ
+// ══════════════════════════════════════════════════════
+async function aiKazanimOner(){
+  const sev=document.getElementById('seviye').value;if(!sev){alert('Lütfen önce seviye seçin.');return;}
+  const btn=document.getElementById('ai-btn'),st=document.getElementById('ai-status');
+  btn.disabled=true;st.innerHTML='<span class="loading"><span class="spinner"></span>Öneriliyor…</span>';
+  const konular=[...selectedKonular],yas=document.getElementById('yas').value,sure=document.getElementById('ders-suresi').value;
+  const allK=[];['D','SE','SU','O','Y'].forEach(b=>(KAZANIMLAR[sev][b]||[]).forEach(k=>allK.push(`${k.kod}: ${k.metin}`)));
+  try{
+    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:`Sen Türkçe dil öğretim uzmanısın. Aşağıdaki bilgilere göre TYDOÖP kazanımlarından en uygun 4-10 tanesini seç.\n\nÖğrenci yaşı: ${yas||'belirtilmedi'}\nDil seviyesi: ${SEVİYE_ETİKET[sev]||sev}\nDers süresi: ${sure}\nBu hafta işlenen konular: ${konular.join(', ')||'Genel konular'}\n\nMevcut kazanım listesi:\n${allK.join('\n')}\n\nYALNIZCA şu JSON formatında yanıt ver:\n{"kazanim_kodlari": ["kod1","kod2"]}\n\n20 dk için 4-6, 40 dk için 6-10 kazanım; dört beceriyi dengeli temsil et; işlenen konularla ilgili olanları öncelikle seç.`}]})});
+    const data=await r.json();const text=data.content.map(i=>i.text||'').join('');
+    const parsed=JSON.parse(text.replace(/```json|```/g,'').trim());
+    selectedKazanimlar.clear();parsed.kazanim_kodlari.forEach(k=>selectedKazanimlar.add(k));
+    renderKazanimPool();st.innerHTML=`<span style="color:var(--accent2);font-size:.85rem">✓ ${parsed.kazanim_kodlari.length} kazanım önerildi</span>`;
+  }catch(e){st.innerHTML='<span style="color:#c00;font-size:.82rem">Hata oluştu. Manuel seçim yapın.</span>';}
+  btn.disabled=false;
+}
+async function aiAktiviteOner(){
+  const sev=document.getElementById('seviye').value;if(!sev){alert('Lütfen önce seviye seçin.');return;}
+  const btn=document.getElementById('aktivite-btn'),st=document.getElementById('aktivite-status');
+  btn.disabled=true;st.innerHTML='<span class="loading"><span class="spinner"></span>Öneriliyor…</span>';
+  const konular=[...selectedKonular],yas=document.getElementById('yas').value;
+  try{
+    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:600,messages:[{role:"user",content:`Sen iki dilli Türk soylu çocuklara online Türkçe öğreten bir öğretmensin. Aile için haftalık ev aktivitesi öner.\n\nÖğrenci yaşı: ${yas||'belirtilmedi'}\nSeviye: ${SEVİYE_ETİKET[sev]||sev}\nBu hafta işlenen konular: ${konular.join(', ')||'Genel Türkçe pratik'}\n\nAile için somut, eğlenceli, uygulanabilir 2-3 aktivite öner. Türkçe yaz. Max 150 kelime. Maddeler halinde. Günlük yaşamla bağlantılı olsun.`}]})});
+    const data=await r.json();document.getElementById('aktivite-text').value=data.content.map(i=>i.text||'').join('').trim();
+    st.innerHTML='<span style="color:var(--accent2);font-size:.85rem">✓ Aktivite önerildi</span>';
+  }catch(e){st.innerHTML='<span style="color:#c00;font-size:.82rem">Hata oluştu.</span>';}
+  btn.disabled=false;
+}
+
+// ══════════════════════════════════════════════════════
+//  TARİH FORMATI
+// ══════════════════════════════════════════════════════
+function tarihStr(val){
+  if(!val)return'';
+  return new Date(val).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'});
+}
+function tarihlerStr(){
+  const t1=document.getElementById('tarih1').value;
+  const t2=document.getElementById('tarih2').value;
+  if(t1&&t2)return tarihStr(t1)+' – '+tarihStr(t2);
+  if(t1)return tarihStr(t1);
+  return'';
+}
+
+// ══════════════════════════════════════════════════════
+//  ÖNİZLEME
+// ══════════════════════════════════════════════════════
+function onizlemeGoster(){
+  const sev=document.getElementById('seviye').value;if(!sev){alert('Lütfen seviye seçin.');return;}
+  const ogrenci=document.getElementById('ogrenci-adi').value||'Öğrenci';
+  const yas=document.getElementById('yas').value;const sure=document.getElementById('ders-suresi').value;
+  const aktivite=document.getElementById('aktivite-text').value;
+  const haftalar=[...selectedHaftalar].sort((a,b)=>a-b);
+  const konular=[...selectedKonular];const kazanimlar=getSelectedKazanimObjects();
+  const haftaStr=haftalar.length?haftalar.map(x=>x+'. Hafta').join(', '):'—';
+  const tarStr=tarihlerStr();
+  const byBeceri={};kazanimlar.forEach(k=>{if(!byBeceri[k.beceri])byBeceri[k.beceri]=[];byBeceri[k.beceri].push(k);});
+  document.getElementById('cizelge-output').innerHTML=`
+    <div class="cizelge">
+      <div class="cizelge-header">
+        <div class="cizelge-logo">Türkçe Dersi<br>Haftalık Takip Çizelgesi</div>
+        <div class="cizelge-meta">
+          <strong>${ogrenci}</strong><br>
+          Seviye: <span class="seviye-badge ${sev}">${SEVİYE_ETİKET[sev]||sev}</span>${yas?' · '+yas+' yaş':''}<br>
+          Ders: ${sure}<br>
+          ${haftaStr}${tarStr?'<br>'+tarStr:''}
+        </div>
+      </div>
+      ${konular.length?`<div class="cizelge-section"><div class="cizelge-section-title">Bu Hafta(lar)da İşlenen Konular</div><div class="konu-tags">${konular.map(k=>`<span class="konu-tag">${k}</span>`).join('')}</div></div>`:''}
+      ${kazanimlar.length?`<div class="cizelge-section"><div class="cizelge-section-title">TYDOÖP Kazanımları</div><div class="kazanim-list">${Object.entries(byBeceri).map(([b,list])=>`<div style="margin-bottom:8px"><div style="font-size:.75rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">${BECERI_ADI[b]||b}</div>${list.map(k=>`<div class="kazanim-entry"><span class="kazanim-code ${k.beceri}">${k.kod}</span><span>${k.metin}</span></div>`).join('')}</div>`).join('')}</div></div>`:''}
+      ${aktivite?`<div class="cizelge-section"><div class="cizelge-section-title">Aile Aktivitesi Önerisi</div><div class="aktivite-box"><strong>🏠 Bu Hafta Evde Yapabilecekleriniz</strong>${aktivite.replace(/\n/g,'<br>')}</div></div>`:''}
+      <div class="cizelge-footer">Türkçenin Yabancı Dil Olarak Öğretimi Programı (TYDOÖP) kapsamında hazırlanmıştır.</div>
+    </div>`;
+  document.getElementById('preview-container').style.display='block';
+  document.getElementById('preview-container').scrollIntoView({behavior:'smooth'});
+}
+
+// ══════════════════════════════════════════════════════
+//  WORD OLUŞTURMA
+// ══════════════════════════════════════════════════════
+function px(pt){return pt*20;}
+const CA='C8502A',CA2='2A6B5E',CA3='E8A020',CBG='F5F0E8',CBD='E8E0D0',CT='1A1510',CT2='5A5040',CT3='9A8E80';
+
+async function buildHaftalikDocx(){
+  const {Document,Packer,Paragraph,TextRun,Table,TableRow,TableCell,AlignmentType,BorderStyle,WidthType,ShadingType}=docx;
+  const ogrenci=document.getElementById('ogrenci-adi').value||'Öğrenci';
+  const yas=document.getElementById('yas').value,sev=document.getElementById('seviye').value;
+  const sure=document.getElementById('ders-suresi').value;
+  const aktivite=document.getElementById('aktivite-text').value;
+  const haftalar=[...selectedHaftalar].sort((a,b)=>a-b);
+  const konular=[...selectedKonular];const kazanimlar=getSelectedKazanimObjects();
+  const haftaS=haftalar.length?haftalar.map(x=>x+'. Hafta').join(', '):'';
+  const tarS=tarihlerStr();
+
+  const PW=11906,MG=1000,CW=PW-MG*2;
+  const nb={style:BorderStyle.NIL,size:0,color:'FFFFFF'};
+  const nbs={top:nb,bottom:nb,left:nb,right:nb};
+  const thBot={style:BorderStyle.SINGLE,size:12,color:CA};
+
+  function secH(text){return new Paragraph({spacing:{before:240,after:100},border:{bottom:{style:BorderStyle.SINGLE,size:4,color:CBD,space:4}},children:[new TextRun({text,bold:true,size:px(8),color:CA,allCaps:true,characterSpacing:80,font:'Arial'})]});}
+
+  const children=[];
+  const cw1=Math.round(CW*.55),cw2=CW-cw1;
+
+  children.push(new Table({width:{size:CW,type:WidthType.DXA},columnWidths:[cw1,cw2],
+    borders:{top:nb,bottom:thBot,left:nb,right:nb,insideH:nb,insideV:nb},
+    rows:[new TableRow({children:[
+      new TableCell({borders:nbs,width:{size:cw1,type:WidthType.DXA},margins:{top:80,bottom:120,left:0,right:120},children:[
+        new Paragraph({children:[new TextRun({text:'Türkçe Dersi',size:px(14),bold:true,color:CA,font:'Arial'})]}),
+        new Paragraph({children:[new TextRun({text:'Haftalık Takip Çizelgesi',size:px(11),color:CA,font:'Arial'})]})
+      ]}),
+      new TableCell({borders:nbs,width:{size:cw2,type:WidthType.DXA},margins:{top:80,bottom:120,left:120,right:0},children:[
+        new Paragraph({alignment:AlignmentType.RIGHT,children:[new TextRun({text:ogrenci,size:px(10),bold:true,font:'Arial',color:CT})]}),
+        new Paragraph({alignment:AlignmentType.RIGHT,children:[new TextRun({text:`Seviye: ${SEVİYE_ETİKET[sev]||sev}${yas?' · '+yas+' yaş':''}`,size:px(8.5),color:CT2,font:'Arial'})]}),
+        new Paragraph({alignment:AlignmentType.RIGHT,children:[new TextRun({text:`Ders: ${sure}`,size:px(8.5),color:CT2,font:'Arial'})]}),
+        ...(haftaS?[new Paragraph({alignment:AlignmentType.RIGHT,children:[new TextRun({text:haftaS,size:px(8.5),color:CT2,font:'Arial'})]})]:[]),
+        ...(tarS?[new Paragraph({alignment:AlignmentType.RIGHT,children:[new TextRun({text:tarS,size:px(8.5),color:CT3,font:'Arial'})]})]:[]),
+      ]})
+    ]})]
+  }));
+  children.push(new Paragraph({spacing:{before:160,after:0},children:[]}));
+
+  if(konular.length){
+    children.push(secH('Bu Hafta(lar)da İşlenen Konular'));
+    children.push(new Paragraph({spacing:{before:80,after:120},children:
+      konular.flatMap((k,i)=>[new TextRun({text:k,size:px(9.5),color:CT,font:'Arial'}),
+        ...(i<konular.length-1?[new TextRun({text:'  ·  ',size:px(9),color:CT3,font:'Arial'})]:[])
+      ])
+    }));
+  }
+
+  if(kazanimlar.length){
+    children.push(secH('TYDOÖP Kazanımları'));
+    const byBeceri={};kazanimlar.forEach(k=>{if(!byBeceri[k.beceri])byBeceri[k.beceri]=[];byBeceri[k.beceri].push(k);});
+    for(const[b,list] of Object.entries(byBeceri)){
+      children.push(new Paragraph({spacing:{before:120,after:60},children:[new TextRun({text:(BECERI_ADI[b]||b).toUpperCase(),size:px(7.5),bold:true,color:CT3,font:'Arial',allCaps:true,characterSpacing:60})]}));
+      const kw=1200,tw=CW-kw-20;
+      list.forEach(k=>{
+        children.push(new Table({width:{size:CW,type:WidthType.DXA},columnWidths:[kw,tw],
+          borders:{top:nb,bottom:nb,left:nb,right:nb,insideH:nb,insideV:nb},
+          rows:[new TableRow({children:[
+            new TableCell({borders:nbs,width:{size:kw,type:WidthType.DXA},margins:{top:40,bottom:40,left:0,right:80},shading:{fill:BECERI_COLOR[b]||CA2,type:ShadingType.CLEAR},children:[new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:k.kod,size:px(7.5),bold:true,color:'FFFFFF',font:'Arial'})]})] }),
+            new TableCell({borders:nbs,width:{size:tw,type:WidthType.DXA},margins:{top:40,bottom:40,left:80,right:0},shading:{fill:'FAFAFA',type:ShadingType.CLEAR},children:[new Paragraph({children:[new TextRun({text:k.metin,size:px(9),color:CT,font:'Arial'})]})] })
+          ]})]
+        }));
+        children.push(new Paragraph({spacing:{after:16},children:[]}));
+      });
+    }
+  }
+
+  if(aktivite){
+    children.push(secH('Aile Aktivitesi Önerisi'));
+    children.push(new Paragraph({spacing:{before:80,after:40},children:[new TextRun({text:'Bu Hafta Evde Yapabilecekleriniz',size:px(8.5),bold:true,color:CA3,font:'Arial'})]}));
+    aktivite.split('\n').filter(l=>l.trim()).forEach(line=>{children.push(new Paragraph({spacing:{after:40},children:[new TextRun({text:line,size:px(9.5),color:CT,font:'Arial'})]}));});
+  }
+
+  children.push(new Paragraph({spacing:{before:320},border:{top:{style:BorderStyle.SINGLE,size:4,color:CBD,space:6}},children:[new TextRun({text:'Türkçenin Yabancı Dil Olarak Öğretimi Programı (TYDOÖP) kapsamında hazırlanmıştır.',size:px(7.5),color:CT3,font:'Arial'})]}));
+
+  const doc=new Document({sections:[{properties:{page:{size:{width:PW,height:16838},margin:{top:MG,right:MG,bottom:MG,left:MG}}},children}]});
+  return await Packer.toBlob(doc);
+}
+
+async function buildAylikDocx(){
+  const {Document,Packer,Paragraph,TextRun,Table,TableRow,TableCell,AlignmentType,BorderStyle,WidthType,ShadingType}=docx;
+  const ogrenci=document.getElementById('aylik-ogrenci').value||weeklyData[0]?.ogrenci||'Öğrenci';
+  const donem=document.getElementById('aylik-donem').value||'Bu Ay';
+  const PW=11906,MG=1000,CW=PW-MG*2;
+  const nb={style:BorderStyle.NIL,size:0,color:'FFFFFF'},nbs={top:nb,bottom:nb,left:nb,right:nb};
+  const thBot={style:BorderStyle.SINGLE,size:12,color:CA};
+  const thinB={style:BorderStyle.SINGLE,size:4,color:CBD};
+  const allK=new Map();weeklyData.forEach(w=>w.kazanimlar.forEach(k=>allK.set(k.kod,k)));
+  const byBeceri={};allK.forEach(k=>{if(!byBeceri[k.beceri])byBeceri[k.beceri]=[];byBeceri[k.beceri].push(k);});
+  function secH(text){return new Paragraph({spacing:{before:240,after:100},border:{bottom:{style:BorderStyle.SINGLE,size:4,color:CBD,space:4}},children:[new TextRun({text,bold:true,size:px(8),color:CA,allCaps:true,characterSpacing:80,font:'Arial'})]});}
+  const children=[];
+  const cw1=Math.round(CW*.55),cw2=CW-cw1;
+  children.push(new Table({width:{size:CW,type:WidthType.DXA},columnWidths:[cw1,cw2],borders:{top:nb,bottom:thBot,left:nb,right:nb,insideH:nb,insideV:nb},rows:[new TableRow({children:[
+    new TableCell({borders:nbs,width:{size:cw1,type:WidthType.DXA},margins:{top:80,bottom:120,left:0,right:120},children:[
+      new Paragraph({children:[new TextRun({text:'Türkçe Dersi',size:px(14),bold:true,color:CA,font:'Arial'})]}),
+      new Paragraph({children:[new TextRun({text:'Aylık Takip Çizelgesi',size:px(11),color:CA,font:'Arial'})]})
+    ]}),
+    new TableCell({borders:nbs,width:{size:cw2,type:WidthType.DXA},margins:{top:80,bottom:120,left:120,right:0},children:[
+      new Paragraph({alignment:AlignmentType.RIGHT,children:[new TextRun({text:ogrenci,size:px(10),bold:true,font:'Arial',color:CT})]}),
+      new Paragraph({alignment:AlignmentType.RIGHT,children:[new TextRun({text:`Dönem: ${donem}`,size:px(8.5),color:CT2,font:'Arial'})]}),
+      new Paragraph({alignment:AlignmentType.RIGHT,children:[new TextRun({text:`${weeklyData.length} hafta · ${allK.size} kazanım`,size:px(8.5),color:CT3,font:'Arial'})]})
+    ]})
+  ]})]
+  }));
+  children.push(new Paragraph({spacing:{before:160,after:0},children:[]}));
+  if(weeklyData.length){
+    children.push(secH('Haftalık Özet'));
+    const cols=3,cellW=Math.floor(CW/cols);
+    const rows=[];
+    for(let i=0;i<weeklyData.length;i+=cols){
+      const rowCells=[];
+      for(let j=0;j<cols;j++){
+        const w=weeklyData[i+j];
+        rowCells.push(new TableCell({borders:{top:thinB,bottom:thinB,left:thinB,right:thinB},width:{size:cellW,type:WidthType.DXA},margins:{top:80,bottom:80,left:80,right:80},shading:{fill:w?CBG:'FFFFFF',type:ShadingType.CLEAR},children:w?[
+          new Paragraph({children:[new TextRun({text:w.haftaNo,size:px(7.5),bold:true,color:CA,font:'Arial',allCaps:true})]}),
+          ...(w.tarihStr?[new Paragraph({spacing:{after:0},children:[new TextRun({text:w.tarihStr,size:px(7.5),color:CT3,font:'Arial'})]})]:[]),
+          new Paragraph({spacing:{after:0},children:[new TextRun({text:w.konular.slice(0,2).join(', ')+(w.konular.length>2?'…':''),size:px(8),color:CT2,font:'Arial'})]}),
+          new Paragraph({children:[new TextRun({text:`${w.kazanimlar.length} kazanım`,size:px(7.5),color:CA2,font:'Arial'})]})
+        ]:[new Paragraph({children:[]})]}));
+      }
+      rows.push(new TableRow({children:rowCells}));
+    }
+    children.push(new Table({width:{size:CW,type:WidthType.DXA},columnWidths:Array(cols).fill(cellW),rows}));
+    children.push(new Paragraph({spacing:{after:120},children:[]}));
+  }
+  if(allK.size){
+    children.push(secH(`Bu Ay Edinilen Tüm Kazanımlar (TYDOÖP) — Toplam ${allK.size}`));
+    for(const[b,list] of Object.entries(byBeceri)){
+      children.push(new Paragraph({spacing:{before:120,after:60},children:[new TextRun({text:`${(BECERI_ADI[b]||b).toUpperCase()} (${list.length})`,size:px(7.5),bold:true,color:CT3,font:'Arial',allCaps:true,characterSpacing:60})]}));
+      const kw=1200,tw=CW-kw-20;
+      list.forEach(k=>{
+        children.push(new Table({width:{size:CW,type:WidthType.DXA},columnWidths:[kw,tw],borders:{top:nb,bottom:nb,left:nb,right:nb,insideH:nb,insideV:nb},rows:[new TableRow({children:[
+          new TableCell({borders:nbs,width:{size:kw,type:WidthType.DXA},margins:{top:40,bottom:40,left:0,right:80},shading:{fill:BECERI_COLOR[b]||CA2,type:ShadingType.CLEAR},children:[new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:k.kod,size:px(7.5),bold:true,color:'FFFFFF',font:'Arial'})]})] }),
+          new TableCell({borders:nbs,width:{size:tw,type:WidthType.DXA},margins:{top:40,bottom:40,left:80,right:0},shading:{fill:'FAFAFA',type:ShadingType.CLEAR},children:[new Paragraph({children:[new TextRun({text:k.metin,size:px(9),color:CT,font:'Arial'})]})] })
+        ]})]
+        }));
+        children.push(new Paragraph({spacing:{after:16},children:[]}));
+      });
+    }
+  }
+  children.push(new Paragraph({spacing:{before:320},border:{top:{style:BorderStyle.SINGLE,size:4,color:CBD,space:6}},children:[new TextRun({text:`Türkçenin Yabancı Dil Olarak Öğretimi Programı (TYDOÖP) kapsamında hazırlanmıştır. · ${donem}`,size:px(7.5),color:CT3,font:'Arial'})]}));
+  const doc=new Document({sections:[{properties:{page:{size:{width:PW,height:16838},margin:{top:MG,right:MG,bottom:MG,left:MG}}},children}]});
+  return await Packer.toBlob(doc);
+}
+
+function indir(blob,fn){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},5000);}
+
+async function wordIndir(){
+  const btn=document.getElementById('word-btn'),st=document.getElementById('word-status');
+  btn.disabled=true;st.innerHTML='<span class="loading"><span class="spinner"></span>Hazırlanıyor…</span>';
+  try{const blob=await buildHaftalikDocx();indir(blob,'haftalik_cizelge.docx');st.innerHTML='<span style="color:var(--accent2);font-size:.85rem">✓ İndirildi!</span>';}
+  catch(e){st.innerHTML='<span style="color:#c00;font-size:.82rem">Hata: '+e.message+'</span>';console.error(e);}
+  btn.disabled=false;
+}
+async function aylikWordIndir(){
+  const btn=document.getElementById('aylik-word-btn'),st=document.getElementById('aylik-word-status');
+  btn.disabled=true;st.innerHTML='<span class="loading"><span class="spinner"></span>Hazırlanıyor…</span>';
+  try{const blob=await buildAylikDocx();indir(blob,'aylik_cizelge.docx');st.innerHTML='<span style="color:var(--accent2);font-size:.85rem">✓ İndirildi!</span>';}
+  catch(e){st.innerHTML='<span style="color:#c00;font-size:.82rem">Hata: '+e.message+'</span>';console.error(e);}
+  btn.disabled=false;
+}
+
+// ══════════════════════════════════════════════════════
+//  AYLIK VERİ
+// ══════════════════════════════════════════════════════
+async function haftalikKaydet(){
+  const sev=document.getElementById('seviye').value;if(!sev){alert('Önce çizelgeyi oluşturun.');return;}
+  const btn=document.querySelector("button[onclick='haftalikKaydet()']");
+  if(btn){btn.disabled=true;btn.textContent='⏳ Kaydediliyor…';}
+  const entry={
+    id:Date.now(),
+    ogrenci:document.getElementById('ogrenci-adi').value||'Öğrenci',
+    haftaNo:[...selectedHaftalar].sort((a,b)=>a-b).map(x=>x+'. Hafta').join(', ')||'—',
+    tarihStr:tarihlerStr(),
+    seviye:sev,
+    konular:[...selectedKonular],
+    kazanimlar:getSelectedKazanimObjects(),
+    aktivite:document.getElementById('aktivite-text').value
+  };
+  try{
+    const newId = await dbKaydet(entry);
+    entry.id = newId;
+    weeklyData.push(entry);
+    alert('✓ Aylık özete eklendi ve buluta kaydedildi!');
+  }catch(e){
+    // Supabase başarısız → localStorage yedeği
+    weeklyData.push(entry);
+    try{localStorage.setItem('tyd_wd',JSON.stringify(weeklyData));}catch(_){}
+    alert('✓ Aylık özete eklendi (yerel olarak kaydedildi — Supabase bağlantısını kontrol edin).');
+  }
+  if(btn){btn.disabled=false;btn.innerHTML='💾 Aylık Özete Ekle';}
+  renderWeekCards();
+}
+function renderWeekCards(){
+  const c=document.getElementById('weekly-cards');
+  if(!weeklyData.length){c.innerHTML='<div class="empty-state" style="grid-column:1/-1"><div class="icon">📭</div><p>Haftalık sekmesinden çizelge oluşturup "Aylık Özete Ekle" butonuna tıklayın.</p></div>';return;}
+  c.innerHTML=weeklyData.map(w=>`<div class="week-card">
+    <button class="del-btn" onclick="deleteWeek(${w.id})">✕</button>
+    <div class="wlabel">${w.haftaNo}</div>
+    ${w.tarihStr?`<div style="font-size:.78rem;color:var(--text3);margin-bottom:6px">${w.tarihStr}</div>`:''}
+    <div style="margin-bottom:6px">${w.ogrenci} <span class="seviye-badge ${w.seviye}">${SEVİYE_ETİKET[w.seviye]||w.seviye}</span></div>
+    <div style="font-size:.82rem;color:var(--text2);margin-bottom:6px">${w.konular.length?w.konular.slice(0,3).join(', ')+(w.konular.length>3?'…':''):'<em style="color:var(--text3)">Konu seçilmedi</em>'}</div>
+    <div style="font-size:.78rem;color:var(--accent2);font-weight:600">${w.kazanimlar.length?'✓ '+w.kazanimlar.length+' kazanım':'<em style="color:var(--text3)">Kazanım yok</em>'}</div>
+  </div>`).join('');
+}
+async function deleteWeek(id){
+  weeklyData=weeklyData.filter(w=>w.id!==id);
+  renderWeekCards();
+  try{ await dbSil(id); }
+  catch(e){ console.warn('Supabase silme hatası:',e.message); }
+}
+async function clearAylik(){
+  if(!confirm('Tüm haftalık veriler silinecek. Emin misiniz?'))return;
+  weeklyData=[];
+  renderWeekCards();
+  document.getElementById('aylik-preview').style.display='none';
+  try{ await dbHepsiniSil(); }
+  catch(e){ console.warn('Supabase toplu silme hatası:',e.message); }
+}
+function aylikCizelgeGoster(){
+  if(!weeklyData.length){alert('Önce haftalık çizelgeler ekleyin.');return;}
+  const ogrenci=document.getElementById('aylik-ogrenci').value||weeklyData[0]?.ogrenci||'Öğrenci';
+  const donem=document.getElementById('aylik-donem').value||'Bu Ay';
+  const allK=new Map();weeklyData.forEach(w=>w.kazanimlar.forEach(k=>allK.set(k.kod,k)));
+  const byBeceri={};allK.forEach(k=>{if(!byBeceri[k.beceri])byBeceri[k.beceri]=[];byBeceri[k.beceri].push(k);});
+  document.getElementById('aylik-output').innerHTML=`<div class="cizelge">
+    <div class="cizelge-header"><div class="cizelge-logo">Türkçe Dersi<br>Aylık Takip Çizelgesi</div><div class="cizelge-meta"><strong>${ogrenci}</strong><br>Dönem: ${donem}<br>${weeklyData.length} hafta · ${allK.size} kazanım</div></div>
+    <div class="cizelge-section"><div class="cizelge-section-title">Haftalık Özet</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px">
+        ${weeklyData.map(w=>`<div style="background:var(--surface2);border-radius:8px;padding:10px;font-size:.82rem">
+          <div style="font-weight:700;color:var(--accent);margin-bottom:2px">${w.haftaNo}</div>
+          ${w.tarihStr?`<div style="font-size:.72rem;color:var(--text3);margin-bottom:4px">${w.tarihStr}</div>`:''}
+          <div style="color:var(--text2)">${w.konular.slice(0,2).join(', ')}${w.konular.length>2?'…':''}</div>
+          <div style="color:var(--accent2);font-size:.75rem;margin-top:3px">${w.kazanimlar.length} kazanım</div>
+        </div>`).join('')}
+      </div>
+    </div>
+    ${allK.size?`<div class="cizelge-section"><div class="cizelge-section-title">Bu Ay Edinilen Tüm Kazanımlar — Toplam ${allK.size}</div><div class="kazanim-list">${Object.entries(byBeceri).map(([b,list])=>`<div style="margin-bottom:10px"><div style="font-size:.75rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px">${BECERI_ADI[b]||b} (${list.length})</div>${list.map(k=>`<div class="kazanim-entry"><span class="kazanim-code ${k.beceri}">${k.kod}</span><span>${k.metin}</span></div>`).join('')}</div>`).join('')}</div></div>`:''}
+    <div class="cizelge-footer">Türkçenin Yabancı Dil Olarak Öğretimi Programı (TYDOÖP) kapsamında hazırlanmıştır. · ${donem}</div>
+  </div>`;
+  document.getElementById('aylik-preview').style.display='block';
+  document.getElementById('aylik-preview').scrollIntoView({behavior:'smooth'});
+}
+
+// ══════════════════════════════════════════════════════
+//  TABS & RESET
+// ══════════════════════════════════════════════════════
+function switchTab(tab,btn){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');btn.classList.add('active');
+  if(tab==='aylik')renderWeekCards();
+}
+function resetForm(){
+  ['ogrenci-adi','aktivite-text'].forEach(id=>document.getElementById(id).value='');
+  ['yas','seviye'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('ders-suresi').value='20 dk';
+  document.getElementById('tarih1').valueAsDate=new Date();
+  document.getElementById('tarih2').value='';
+  selectedHaftalar.clear();selectedKonular.clear();selectedKazanimlar.clear();
+  document.querySelectorAll('.hafta-chip').forEach(el=>el.classList.remove('selected'));
+  document.getElementById('hafta-secili-text').textContent='—';
+  document.getElementById('konu-grid').innerHTML='<div style="color:var(--text3);font-size:.85rem;padding:12px;grid-column:1/-1">← Önce seviye seçin</div>';
+  document.getElementById('kazanim-pool').innerHTML='<span style="color:var(--text3);font-size:.85rem;padding:8px">← Önce seviye seçin</span>';
+  document.getElementById('preview-container').style.display='none';
+  ['ai-status','aktivite-status','word-status'].forEach(id=>document.getElementById(id).innerHTML='');
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelector('.filter-btn').classList.add('active');
+  kazanimFilter='ALL';
+}
+</script>
+</body>
+</html>
